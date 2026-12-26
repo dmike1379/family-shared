@@ -66,10 +66,10 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
 
     def test_missing_copy_is_reported(self):
-        (self.root / "napkin-sketch" / "js" / "firebase_config.js").unlink()
+        (self.root / "emberlight-hollow" / "js" / "firebase_config.js").unlink()
         code, out = run(self.local, "--check")
         self.assertEqual(code, 1, out)
-        self.assertIn("napkin-sketch: js/firebase_config.js is missing", out)
+        self.assertIn("emberlight-hollow: js/firebase_config.js is missing", out)
 
     def test_switched_site_gets_shared_folder_and_version(self):
         site = self.root / "cutesy-town"

@@ -22,7 +22,7 @@ Only Google's own sign-in window and the database itself still come from outside
 | Site | shared/ folder (shared.json) | Old copies still kept |
 |---|---|---|
 | cutesy-town | firebase config, libraries, signin.js, Firebase, Babylon.js | js/firebase_config.js (older dollhouse copies on tablets load it), js/playrec.js |
-| napkin-sketch | firebase config, libraries, signin.js, Firebase, three.js, pdf.js | - |
+| napkin-sketch | firebase config, libraries, signin.js, Firebase, three.js, pdf.js | - (old js/firebase_config.js deleted) |
 | thimblewink-house | firebase config, libraries, signin.js, Firebase | - |
 | starlight-house | firebase config, libraries, signin.js, Firebase | - |
 | emberlight-hollow | not switched yet (step 8) | js/firebase_config.js, js/playrec.js |
