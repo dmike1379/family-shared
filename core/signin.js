@@ -20,7 +20,7 @@
   // the shared/ folder of this site, worked out from where this file was loaded (shared/core/signin.js)
   var HERE = G.document && G.document.currentScript && G.document.currentScript.src;
   var SHARED = HERE ? new URL('../', HERE).href : new URL('shared/', G.location.href).href;
-  var sdk = null, ready = null;
+  var sdk = null, ready = null, loaded = {};   // loaded: Firebase files already run on this page (a retry never runs one twice)
 
   function loadScript(src, integrity) {
     return new Promise(function (ok, bad) {
@@ -40,7 +40,7 @@
     var lib = G.FAMILY_LIBS && G.FAMILY_LIBS.firebase;
     if (!lib) return Promise.reject(new Error('no config/libraries.js'));
     sdk = FIREBASE_FILES.reduce(function (p, f) {
-      return p.then(function () { return loadScript(SHARED + lib.path + f, lib.files[f]); });
+      return p.then(function () { return loaded[f] ? null : loadScript(SHARED + lib.path + f, lib.files[f]).then(function () { loaded[f] = true; }); });
     }, Promise.resolve());
     sdk.catch(function () { sdk = null; });   // a later try may work (back online)
     return sdk;
