@@ -1,45 +1,24 @@
-Results, 2026-12-26, Python 3.12.10, Windows 10
-
-1. Unit tests (python -m unittest discover -s tests -v):
+test_changed_shared_file_raises_the_version (test_sync.SyncTests.test_changed_shared_file_raises_the_version) ... ok
+test_check_never_writes_and_finds_a_stale_offline_list (test_sync.SyncTests.test_check_never_writes_and_finds_a_stale_offline_list) ... ok
 test_exact_copies_match (test_sync.SyncTests.test_exact_copies_match) ... ok
+test_library_copies_match_their_integrity_values (test_sync.SyncTests.test_library_copies_match_their_integrity_values) ... ok
+test_library_line_endings_are_drift (test_sync.SyncTests.test_library_line_endings_are_drift) ... ok
 test_missing_copy_is_reported (test_sync.SyncTests.test_missing_copy_is_reported) ... ok
+test_not_offline_must_be_listed_files (test_sync.SyncTests.test_not_offline_must_be_listed_files) ... ok
+test_offline_list_written_and_version_raised_once (test_sync.SyncTests.test_offline_list_written_and_version_raised_once) ... ok
 test_one_letter_change_is_reported (test_sync.SyncTests.test_one_letter_change_is_reported) ... ok
 test_plain_run_never_touches_old_copies (test_sync.SyncTests.test_plain_run_never_touches_old_copies) ... ok
 test_private_files_cannot_be_listed (test_sync.SyncTests.test_private_files_cannot_be_listed) ... ok
+test_shared_js_tests_pass (test_sync.SyncTests.test_shared_js_tests_pass) ... ok
 test_switched_site_gets_shared_folder_and_version (test_sync.SyncTests.test_switched_site_gets_shared_folder_and_version) ... ok
+test_switched_site_still_checks_its_old_copies (test_sync.SyncTests.test_switched_site_still_checks_its_old_copies) ... ok
+test_unknown_version_stops_without_writing (test_sync.SyncTests.test_unknown_version_stops_without_writing) ... ok
 test_unsafe_path_is_refused (test_sync.SyncTests.test_unsafe_path_is_refused) ... ok
+test_version_steps (test_sync.SyncTests.test_version_steps) ... ok
 test_windows_line_endings_are_not_drift (test_sync.SyncTests.test_windows_line_endings_are_not_drift) ... ok
 test_windows_rooted_paths_are_refused (test_sync.SyncTests.test_windows_rooted_paths_are_refused) ... ok
 
 ----------------------------------------------------------------------
-Ran 9 tests in (time)
+Ran 19 tests in 6.042s
 
 OK
-
-2. Check against the real site folders (town v1 5959bcf, napkin-sketch 0c8d6d2, emberlight-hollow 9f6978f):
-Checking 3 site(s) against family-shared ...
-  cutesy-town: 2 file(s), list from sites/cutesy-town.json
-    ok  js/firebase_config.js
-    ok  js/playrec.js
-  emberlight-hollow: 2 file(s), list from sites/emberlight-hollow.json
-    ok  js/firebase_config.js
-    ok  js/playrec.js
-  napkin-sketch: 1 file(s), list from sites/napkin-sketch.json
-    ok  js/firebase_config.js
-all sites match
-DONE
-exit=0
-
-3. One letter changed in the real town js/playrec.js (recorder -> rEcorder), then restored byte for byte; git status of the town unchanged:
-Checking 3 site(s) against family-shared ...
-  cutesy-town: 2 file(s), list from sites/cutesy-town.json
-    ok  js/firebase_config.js
-  emberlight-hollow: 2 file(s), list from sites/emberlight-hollow.json
-    ok  js/firebase_config.js
-    ok  js/playrec.js
-  napkin-sketch: 1 file(s), list from sites/napkin-sketch.json
-    ok  js/firebase_config.js
-DRIFT FOUND:
-  cutesy-town: js/playrec.js differs from ui/recorder.js
-DONE (drift found)
-exit=1

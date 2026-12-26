@@ -1,0 +1,64 @@
+1. service worker core: refuses to start without a proper prefix
+  PASS prefix undefined is refused
+  PASS prefix "" is refused
+  PASS prefix "-" is refused
+  PASS prefix "x-" is refused
+  PASS prefix "ab" is refused
+  PASS prefix "Big-" is refused
+  PASS prefix "family bank-" is refused
+  PASS an unknown way is refused
+  PASS an empty version is refused
+2. update: only this site's own old copies are deleted, every other game's copies stay
+  PASS cutesytown- (cache-first): own old copies gone, new one saved, 7 other copies untouched
+  PASS napkin- (network-first): own old copies gone, new one saved, 6 other copies untouched
+  PASS thimblewink- (own-cache): own old copies gone, new one saved, 6 other copies untouched
+  PASS starlight-house- (own-cache): own old copies gone, new one saved, 6 other copies untouched
+  PASS emberlight- (cache-first): own old copies gone, new one saved, 6 other copies untouched
+3. install saves the list (past the browser cache) and the big file apart
+  PASS all 3 files saved in cutesytown-b9
+  PASS the big file is not in the list twice
+  PASS every install request skips the browser cache (cache: reload)
+  PASS a missing big file fails the install (tablets keep the old working copy)
+  PASS reload: false (Napkin) installs as before, without cache: reload
+4. activate saves the big file again if it went missing
+  PASS big.js saved again on activate
+5. answering requests
+  PASS cache-first: a file not saved yet comes from the network
+  PASS cache-first: and is saved for next time
+  PASS cache-first: offline, the saved copy answers (address extras ignored)
+  PASS cache-first: an offline page falls back to the saved start page
+  PASS the database and Google sign-in are never answered by the worker
+  PASS own-cache: nothing is saved after install (as before)
+  PASS own-cache: answers only from its own copy
+  PASS network-first: own code comes from the network when online
+  PASS network-first: past the browser cache (cache: no-cache)
+  PASS network-first: offline, the saved copy
+  PASS network-first: another site's files on the same address are left alone
+6. ui/sound.js: one player per page
+  PASS new Shared() and get() give the same player every time
+  PASS only 1 player made for 3 places (was 1 each)
+  PASS a sleeping player is asked to wake
+  PASS loaded twice: still the same one player
+  PASS no sound in the browser: Shared is null, so callers keep their own check
+7. ui/message.js: messages stack, the oldest go first, text stays text
+  PASS max 3: the 4th message pushes out the oldest
+  PASS text is set as text, never as HTML
+  PASS default: fades at 2 s, gone at 2.6 s
+  PASS fill gets the element and a close function (the town's X button)
+  PASS no box on the page: nothing happens, no error
+8. core/report.js: local only, no personal data, own key per site
+  PASS its own key: family_report_cutesy-town
+  PASS an email address becomes [email]
+  PASS everything after ? and # in a web address is dropped
+  PASS only the file name and line are kept: js/app.js:12
+  PASS a long id or key becomes [id]
+  PASS a database path becomes [path]
+  PASS quoted data in an error is taken out
+  PASS extras after ? and # are dropped from relative addresses too
+  PASS at most 30 lines of at most 300 letters
+  PASS a failed promise is noted
+  PASS clear() empties only this site's list
+  PASS storage full: it never throws
+  PASS it sends nothing anywhere (no fetch, beacon or request in the file)
+54 PASS, 0 FAIL
+DONE

@@ -9,11 +9,15 @@ One home for the code that several family game sites use. Each site gets its own
 3. `core/signin.js` - the one Google sign-in. It loads Firebase from the site's own `shared/vendor/` copy with those integrity values (the browser refuses a changed file), and opens the one Firebase app named `cutesytown`. Every site uses that name, so signing in at the town is signing in everywhere on `dmike1379.github.io`. Changing the name signs everyone out. It only signs in; the approved list and the locking are in the database rules.
 4. `vendor/` - checked copies of the outside libraries: Firebase 10.12.2 (app, auth, database compat), Babylon.js 9.40.0, three.js 0.160.0 (the core and the 5 add-ons Napkin uses), pdf.js 4.10.38. Each was downloaded from 2 hosts and kept only because both gave the same bytes. Their license files sit beside them. Git keeps them byte for byte (`.gitattributes`).
 5. `ui/recorder.js` - the "My Play Video" recorder (game picture plus front camera, saved on the device only).
-6. `tools/sync.py` - copies the shared files into each site and checks that no copy has drifted.
-7. `tools/vendor.py` - downloads and checks the libraries, and writes `config/libraries.js`.
-8. `sites/<name>.json` - for each site, the old copies it keeps at old paths (checked, never written).
-9. `tests/test_sync.py` - tests for `sync.py` and `vendor.py`, run on throwaway copies, never on the real sites.
-10. `tests/signin_check.py` - opens one site (local or live) without the test database and checks the shared sign-in, that no library came from an outside host, 0 page errors, and the new offline copy.
+6. `offline/sw_core.js` - the one service-worker logic (the offline copy). Each site's `sw.js` keeps only its cache prefix, version, file list and which of 3 ways it uses: `cache-first` (town, Emberlight; the 3D engine saved apart and saved again if missing), `network-first` (Napkin: an update shows on the next open) or `own-cache` (dollhouses). It deletes only its OWN old caches (names that start with its prefix), never another game's, and refuses to start without a proper prefix. `sw.js` loads it with `importScripts('shared/offline/sw_core.js?v=' + VERSION)`, so a new version never pairs with an old copy.
+7. `ui/sound.js` - the one sound player per page. Places ask for `new FamilySound.Shared()` and all get the same player, so an iPad never runs out of players (the town had about 10). One tap anywhere wakes it.
+8. `ui/message.js` - short on-screen messages that stack and fade (`FamilyMessage.show(box, text, opts)`); text is always set as text. Each site keeps its look in its own `.toast` style and its own timings.
+9. `core/report.js` - one place for failures. It keeps the last 30 page errors, failed promises and `FamilyReport.note(...)` lines in this browser only (`localStorage` key `family_report_<site>`), with web-address extras, email addresses and long ids taken out. Nothing is sent anywhere. Read it with `FamilyReport.list()` in the browser console.
+10. `tools/sync.py` - copies the shared files into each site and checks that no copy has drifted.
+11. `tools/vendor.py` - downloads and checks the libraries, and writes `config/libraries.js`.
+12. `sites/<name>.json` - for each site, the old copies it keeps at old paths (checked, never written).
+13. `tests/test_sync.py` - tests for `sync.py` and `vendor.py`, run on throwaway copies, never on the real sites.
+14. `tests/signin_check.py` - opens one site (local or live) without the test database and checks the shared sign-in, that no library came from an outside host, 0 page errors, and the new offline copy.
 
 Only Google's own sign-in window and the database itself still come from outside.
 
@@ -21,11 +25,13 @@ Only Google's own sign-in window and the database itself still come from outside
 
 | Site | shared/ folder (shared.json) | Old copies still kept |
 |---|---|---|
-| cutesy-town | firebase config, libraries, signin.js, Firebase, Babylon.js | js/firebase_config.js (older dollhouse copies on tablets load it), js/playrec.js |
-| napkin-sketch | firebase config, libraries, signin.js, Firebase, three.js, pdf.js | - (old js/firebase_config.js deleted) |
-| thimblewink-house | firebase config, libraries, signin.js, Firebase | - |
-| starlight-house | firebase config, libraries, signin.js, Firebase | - |
-| emberlight-hollow | firebase config, libraries, signin.js, Firebase, Babylon.js (step 8) | js/playrec.js (old js/firebase_config.js deleted) |
+| cutesy-town | firebase config, libraries, signin.js, Firebase, Babylon.js, sw_core, sound, message, report | js/firebase_config.js (older dollhouse copies on tablets load it), js/playrec.js |
+| napkin-sketch | firebase config, libraries, signin.js, Firebase, three.js, pdf.js, sw_core, report (no sounds or toasts in Napkin) | - (old js/firebase_config.js deleted) |
+| thimblewink-house | firebase config, libraries, signin.js, Firebase, sw_core, sound, report | - |
+| starlight-house | firebase config, libraries, signin.js, Firebase, sw_core, sound, report | - |
+| emberlight-hollow | firebase config, libraries, signin.js, Firebase, Babylon.js, sw_core, sound, message, report | js/playrec.js (old js/firebase_config.js deleted) |
+
+The dollhouses' one-line status (`U.say`) is not a stacking message, so it stays theirs. Note Ninjas is not on the shared layer yet (step 23).
 
 No site loads Firebase or Babylon.js from an outside host any more (Emberlight switched in step 8).
 
@@ -61,7 +67,7 @@ Put a `shared.json` in the site:
 
 Then `python tools/sync.py --site <name>` copies each file to `<site>/shared/<same path>` and writes `<site>/shared/VERSION.json` with the family-shared commit and a fingerprint of each file. The site's page then loads `shared/...` instead of its old copy, and the old copy is deleted in the same job. Nobody edits `shared/` by hand; `--check` catches it if they do.
 
-Not built yet: adding the shared files to each site's offline list and raising its offline version number is still done by hand in each site's `sw.js`. That comes with the shared service worker (step 9).
+The offline list and version (step 9): a site's `sw.js` holds a block between `// shared-files: written by family-shared tools/sync.py ...` and `// end shared-files`. A plain run writes there every shared file the offline copy must hold (all of `shared.json` "files" except its "not_offline" list: licence and package files, Napkin's PDF reader, the 3D engine that the worker saves on its own, and `sw_core.js`, which the browser keeps with the worker) and a stamp of them. When the stamp changes it raises `VERSION` one step (v30 -> v31, v4.6 -> v4.7, b1226b -> b1226c); a version it cannot read stops the run, so raise that one by hand. Run again with nothing changed: nothing is written or raised. `--check` reports a block that is out of date. A change to a site's own files still needs its `VERSION` raised by hand.
 
 ## How the check decides "the same"
 
@@ -75,6 +81,8 @@ It takes a SHA-256 fingerprint of each file with Windows line endings (CRLF) tur
 4. `unsafe path` - a manifest names a path with `..`, a drive letter or a leading slash. Only relative paths inside the folder are allowed.
 5. A page shows "Could not reach" after a library update - the integrity value and the file do not match (often line endings). Run `python tools/sync.py --check`: library files must match byte for byte, and each site's `.gitattributes` must say `shared/vendor/** -text`.
 6. `not a shared file` - a site's `shared.json` lists something outside the shared folders (`config`, `core`, `dollhouse`, `game`, `offline`, `test`, `ui`, `vendor`). This stops a private file, such as `tools/sites.local.json`, from being copied into a public site.
+7. `shared-files block is out of date` - a shared file changed but the site's offline list was not rewritten. Run `python tools/sync.py --site <name>`; it raises the version too.
+8. A site stops working offline after an update - open `chrome://serviceworker-internals` (or Safari's Develop menu) and look for a failed install: one file in the list that the server does not have (404) stops the whole install, and the tablet keeps its old copy. Fix the list, raise `VERSION`, push.
 
 ## Rolling back
 
@@ -85,6 +93,9 @@ It takes a SHA-256 fingerprint of each file with Windows line endings (CRLF) tur
 
 ```
 python -m unittest discover -s tests -v
+node tests/shared_js_test.js
 ```
+
+(`test_sync.py` runs `shared_js_test.js` too.)
 
 The latest real results are in `tests/RESULTS.txt`.

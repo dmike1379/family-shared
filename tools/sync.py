@@ -10,8 +10,13 @@ What it does, top to bottom:
          for example js/firebase_config.js, until the site is switched over in a later step).
   3. Plain run: copies each file into place and writes <site>/shared/VERSION.json with a fingerprint of each file.
      It only writes into a site's shared/ folder. The old copies at old paths are never written; they are only checked.
+     Then the offline list: if the site's sw.js has the "shared-files" block, it writes there the shared files the
+     offline copy must hold (every shared.json file except those in its "not_offline" list) and a stamp of them.
+     When the stamp changes it raises the sw.js VERSION by one step (v30 -> v31, v4.6 -> v4.7, b1226b -> b1226c),
+     so tablets fetch the new files. A second run with nothing changed writes nothing and raises nothing.
   4. --check: copies nothing. Compares every site copy with the source here and prints any file that differs.
-     Ends with "all sites match" (exit code 0) or a list of drifted files (exit code 1).
+     Also checks that the sw.js block lists the right files with the right stamp (a shared file copied without a new
+     offline version is drift too). Ends with "all sites match" (exit code 0) or a list of drifted files (exit code 1).
 
 Why fingerprints ignore line endings: on this PC git checks files out with Windows line endings (CRLF) in some
 folders and plain ones (LF) in others, but stores the same content in every repo. So a fingerprint here is the
@@ -23,6 +28,7 @@ Needs: Python 3.10 or newer, standard library only. Tested on Python 3.12.10.
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -34,6 +40,10 @@ SHARED_DIR_NAME = "shared"                          # target folder inside each 
 SITE_MANIFEST = "shared.json"                       # a site's own list, once it is switched over
 SHARED_TOP = {"config", "ui", "core", "game", "dollhouse", "offline", "test", "vendor"}  # folders that may be copied
 VERSION_NAME = "VERSION.json"                       # written by this script inside shared/; no shared file may use it
+SW_NAME = "sw.js"                                   # the site's service worker, holding the shared-files block
+BLOCK_START = "// shared-files: written by family-shared tools/sync.py from shared.json. Do not edit by hand."
+BLOCK_END = "// end shared-files"
+VERSION_RE = re.compile(r"const VERSION = '([^']+)'")
 
 
 def fingerprint(data: bytes) -> str:
@@ -117,6 +127,119 @@ def legacy_map(name: str) -> dict:
     return dict(listed)
 
 
+def offline_list(folder: Path) -> list[str]:
+    """The shared files the site's offline copy must hold, as paths inside the site (shared/...), in shared.json order.
+    Every listed file except those in "not_offline" (licence and package files, the PDF reader Napkin keeps once
+    used, the 3D engine the worker saves on its own)."""
+    own = json.loads((folder / SITE_MANIFEST).read_text(encoding="utf-8"))
+    skip = set(own.get("not_offline", []))
+    unknown = skip - set(own["files"])
+    if unknown:
+        raise ValueError(f"not_offline names files that shared.json does not list: {sorted(unknown)}")
+    return [f"{SHARED_DIR_NAME}/{safe_rel(f).as_posix()}" for f in own["files"] if f not in skip]
+
+
+def stamp_of(folder: Path, mapping: dict, offline: list[str]) -> str:
+    """12 letters that change when any shared file of the site or its offline list changes (from the SOURCE files here)."""
+    h = hashlib.sha256()
+    for src in sorted(mapping):
+        h.update(src.encode() + b"\0" + fingerprint((REPO / safe_rel(src)).read_bytes()).encode() + b"\n")
+    h.update("\n".join(offline).encode())
+    return h.hexdigest()[:12]
+
+
+def render_block(offline: list[str], stamp: str) -> str:
+    lines = [BLOCK_START, "const SHARED_FILES = ["]
+    lines += [f"  '{f}'," for f in offline]
+    lines += ["];", f"const SHARED_STAMP = '{stamp}';", BLOCK_END]
+    return "\n".join(lines)
+
+
+def find_block(text: str):
+    """(start, end) of the shared-files block in sw.js text, or None if the site has none."""
+    a = text.find(BLOCK_START)
+    if a < 0:
+        return None
+    b = text.find(BLOCK_END, a)
+    if b < 0:
+        raise ValueError(f"{SW_NAME}: the shared-files block has no end line")
+    return a, b + len(BLOCK_END)
+
+
+def next_version(v: str) -> str:
+    """One step up: a trailing number goes up by one (v30 -> v31, v4.6 -> v4.7), a trailing letter goes to the next
+    letter (b1226b -> b1226c). Anything else stops the run: raise it by hand."""
+    m = re.fullmatch(r"(.*?)(\d+)", v)
+    if m:
+        return m.group(1) + str(int(m.group(2)) + 1).zfill(len(m.group(2)))
+    m = re.fullmatch(r"(.*\d)([a-y])", v)
+    if m:
+        return m.group(1) + chr(ord(m.group(2)) + 1)
+    raise ValueError(f"{SW_NAME}: VERSION '{v}' has no number or letter a-y at its end; raise it by hand")
+
+
+def sw_problems(name: str, folder: Path, mapping: dict) -> list[str]:
+    """--check part for the offline list: the sw.js block must be exactly what a plain run would write."""
+    sw = folder / SW_NAME
+    if not sw.exists():
+        return []
+    text = sw.read_text(encoding="utf-8")
+    where = find_block(text)
+    if where is None:
+        print(f"    (no shared-files block in {SW_NAME}: offline list kept by hand)")
+        return []
+    offline = offline_list(folder)
+    want = render_block(offline, stamp_of(folder, mapping, offline))
+    got = text[where[0]:where[1]].replace("\r\n", "\n")
+    if got != want:
+        return [f"{name}: {SW_NAME} shared-files block is out of date (run tools/sync.py --site {name})"]
+    print(f"    ok  {SW_NAME} offline list ({len(offline)} shared files)")
+    return []
+
+
+def precheck_sw(folder: Path) -> None:
+    """Before copying: if the site's sw.js has the block, its VERSION must be one this script can raise (else ValueError)."""
+    sw = folder / SW_NAME
+    if not sw.exists():
+        return
+    text = sw.read_text(encoding="utf-8")
+    if find_block(text) is None:
+        return
+    m = VERSION_RE.search(text)
+    if not m:
+        raise ValueError(f"{SW_NAME}: no const VERSION = '...' line")
+    next_version(m.group(1))
+    offline_list(folder)
+
+
+def update_sw(name: str, folder: Path, mapping: dict) -> None:
+    """Plain run: write the shared-files block, and raise VERSION once when the stamp changed."""
+    sw = folder / SW_NAME
+    if not sw.exists():
+        return
+    raw = sw.read_bytes()
+    crlf = b"\r\n" in raw
+    text = raw.decode("utf-8").replace("\r\n", "\n")
+    where = find_block(text)
+    if where is None:
+        print(f"    {SW_NAME} has no shared-files block: offline list and version left as they are")
+        return
+    offline = offline_list(folder)
+    block = render_block(offline, stamp_of(folder, mapping, offline))
+    if text[where[0]:where[1]] == block:
+        print(f"    {SW_NAME} offline list already current; VERSION not raised")
+        return
+    m = VERSION_RE.search(text)
+    if not m:
+        raise ValueError(f"{SW_NAME}: no const VERSION = '...' line")
+    new_v = next_version(m.group(1))
+    text = text[:where[0]] + block + text[where[1]:]
+    m = VERSION_RE.search(text)
+    text = text[:m.start(1)] + new_v + text[m.end(1):]
+    sw.write_bytes((text.replace("\n", "\r\n") if crlf else text).encode("utf-8"))
+    print(f"    {SW_NAME}: offline list written ({len(offline)} shared files), VERSION {m.group(1)} -> {new_v}")
+
+
 def check_site(name: str, folder: Path) -> list[str]:
     """Every file in this site that differs from its source here, as printable lines. Empty = the site matches."""
     problems = []
@@ -136,6 +259,8 @@ def check_site(name: str, folder: Path) -> list[str]:
             problems.append(f"{name}: {dest} differs from {src}")
         else:
             print(f"    ok  {dest}")
+    if origin == SITE_MANIFEST and not problems:
+        problems += sw_problems(name, folder, mapping)
     return problems
 
 
@@ -146,6 +271,7 @@ def sync_site(name: str, folder: Path, commit: str) -> int:
     if origin != SITE_MANIFEST:
         print(f"  {name}: not switched over yet (no {SITE_MANIFEST}); nothing copied, run --check for its old copies")
         return 0
+    precheck_sw(folder)                              # a version it cannot raise stops the run before anything is copied
     prints = {}
     for src, dest in mapping.items():
         data = (REPO / safe_rel(src)).read_bytes()
@@ -158,6 +284,7 @@ def sync_site(name: str, folder: Path, commit: str) -> int:
                "source_commit": commit, "files": prints}
     (folder / SHARED_DIR_NAME / VERSION_NAME).write_text(json.dumps(version, indent=2) + "\n", encoding="utf-8")
     print(f"    wrote {SHARED_DIR_NAME}/{VERSION_NAME}")
+    update_sw(name, folder, mapping)
     return len(prints)
 
 

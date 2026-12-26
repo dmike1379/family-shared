@@ -153,5 +153,88 @@ class SyncTests(unittest.TestCase):
         self.assertNotIn("\r\n", (REPO / "vendor/firebase/10.12.2/firebase-app-compat.js").read_bytes().decode("utf-8", "replace"))
 
 
+    # ---- step 9: the offline list and version in each site's sw.js ----
+    SW = ("const VERSION = 'v30';\nconst PREFIX = 'napkin-';\n"
+          "// shared-files: written by family-shared tools/sync.py from shared.json. Do not edit by hand.\n"
+          "const SHARED_FILES = [];\nconst SHARED_STAMP = '';\n// end shared-files\n"
+          "const CORE = ['./', ...SHARED_FILES];\n")
+
+    def switched(self, files, not_offline=(), sw=None):
+        site = self.root / "napkin-sketch"
+        (site / "shared.json").write_text(json.dumps({"files": files, "not_offline": list(not_offline)}))
+        (site / "sw.js").write_text(sw if sw is not None else self.SW, encoding="utf-8")
+        return site
+
+    def test_offline_list_written_and_version_raised_once(self):
+        site = self.switched(["config/firebase.js", "offline/sw_core.js"], ["offline/sw_core.js"])
+        code, out = run(self.local, "--site", "napkin-sketch")
+        self.assertEqual(code, 0, out)
+        sw = (site / "sw.js").read_text(encoding="utf-8")
+        self.assertIn("const VERSION = 'v31';", sw)
+        self.assertIn("'shared/config/firebase.js',", sw)
+        self.assertNotIn("'shared/offline/sw_core.js'", sw)          # not_offline is left out of the list
+        self.assertIn("VERSION v30 -> v31", out)
+        code, out = run(self.local, "--site", "napkin-sketch")       # nothing changed: nothing raised
+        self.assertEqual(code, 0, out)
+        self.assertIn("const VERSION = 'v31';", (site / "sw.js").read_text(encoding="utf-8"))
+        self.assertIn("VERSION not raised", out)
+        code, out = run(self.local, "--check", "--site", "napkin-sketch")
+        self.assertEqual(code, 0, out)
+        self.assertIn("sw.js offline list (1 shared files)", out)
+
+    def test_check_never_writes_and_finds_a_stale_offline_list(self):
+        site = self.switched(["config/firebase.js"])
+        before = (site / "sw.js").read_bytes()
+        code, out = run(self.local, "--check", "--site", "napkin-sketch")   # copies missing and block empty: drift, nothing written
+        self.assertEqual(code, 1, out)
+        self.assertEqual((site / "sw.js").read_bytes(), before)
+        run(self.local, "--site", "napkin-sketch")
+        (site / "shared.json").write_text(json.dumps({"files": ["config/firebase.js", "ui/recorder.js"]}))
+        run_code, _ = run(self.local, "--check", "--site", "napkin-sketch")
+        self.assertEqual(run_code, 1)                                          # a new shared file without a new offline list is drift
+        code, out = run(self.local, "--site", "napkin-sketch")
+        self.assertIn("VERSION v31 -> v32", out)
+        code, out = run(self.local, "--check", "--site", "napkin-sketch")
+        self.assertEqual(code, 0, out)
+
+    def test_changed_shared_file_raises_the_version(self):
+        site = self.switched(["config/firebase.js"])
+        run(self.local, "--site", "napkin-sketch")
+        sw = site / "sw.js"
+        sw.write_text(sw.read_text(encoding="utf-8").replace("SHARED_STAMP = '", "SHARED_STAMP = 'x"), encoding="utf-8")
+        code, out = run(self.local, "--check", "--site", "napkin-sketch")
+        self.assertEqual(code, 1, out)
+        self.assertIn("shared-files block is out of date", out)
+
+    def test_version_steps(self):
+        sys.path.insert(0, str(REPO / "tools"))
+        import sync
+        for a, b in [("v30", "v31"), ("v4.6", "v4.7"), ("v2.9", "v2.10"), ("s1.3", "s1.4"), ("b1226b", "b1226c"), ("v09", "v10")]:
+            self.assertEqual(sync.next_version(a), b)
+        for bad in ["b1226z", "beta", ""]:
+            with self.assertRaises(ValueError):
+                sync.next_version(bad)
+
+    def test_unknown_version_stops_without_writing(self):
+        site = self.switched(["config/firebase.js"], sw=self.SW.replace("'v30'", "'beta'"))
+        before = (site / "sw.js").read_bytes()
+        code, out = run(self.local, "--site", "napkin-sketch")
+        self.assertEqual(code, 2, out)
+        self.assertIn("raise it by hand", out)
+        self.assertEqual((site / "sw.js").read_bytes(), before)
+        self.assertFalse((site / "shared").exists())                  # all or nothing: no file was copied
+
+    def test_not_offline_must_be_listed_files(self):
+        self.switched(["config/firebase.js"], ["ui/recorder.js"])
+        code, out = run(self.local, "--site", "napkin-sketch")
+        self.assertEqual(code, 2, out)
+        self.assertIn("not_offline names files", out)
+
+    def test_shared_js_tests_pass(self):
+        r = subprocess.run(["node", str(REPO / "tests" / "shared_js_test.js")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("0 FAIL", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
