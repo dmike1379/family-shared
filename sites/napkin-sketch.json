@@ -1,0 +1,6 @@
+{
+  "repo": "dmike1379/napkin-sketch",
+  "files": {
+    "config/firebase.js": "js/firebase_config.js"
+  }
+}
