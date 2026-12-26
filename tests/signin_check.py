@@ -86,9 +86,13 @@ with sync_playwright() as p:
             time.sleep(1)
         check(a.cache in names, "service worker cache %s exists %s" % (a.cache, names))
         if a.cached and a.cache in names:
-            missing = pg.evaluate("""async ([n, fs]) => { const c = await caches.open(n); const out = [];
-              for (const f of fs) if (!(await c.match(new URL(f, location.href).href, { ignoreSearch: true }))) out.push(f); return out; }""",
-                                  [a.cache, a.cached.split(",")])
+            # the cache name appears as soon as the install starts; the files land when it finishes (the 3D engine is 9 MB)
+            end, missing = time.time() + 180, a.cached.split(",")
+            while missing and time.time() < end:
+                missing = pg.evaluate("""async ([n, fs]) => { const c = await caches.open(n); const out = [];
+                  for (const f of fs) if (!(await c.match(new URL(f, location.href).href, { ignoreSearch: true }))) out.push(f); return out; }""",
+                                      [a.cache, a.cached.split(",")])
+                if missing: time.sleep(1)
             check(not missing, "the new cache holds " + a.cached + (" (missing: %s)" % missing if missing else ""))
     pg.wait_for_timeout(1500)
     # a request this check aborted shows as "Failed to load resource" in the console: that one is ours, not the page's
