@@ -60,16 +60,16 @@ class SyncTests(unittest.TestCase):
         self.assertNotIn("all sites match", out)
 
     def test_windows_line_endings_are_not_drift(self):
-        f = self.root / "emberlight-hollow" / "js" / "firebase_config.js"
+        f = self.root / "cutesy-town" / "js" / "firebase_config.js"
         f.write_bytes(f.read_bytes().replace(b"\n", b"\r\n"))
         code, out = run(self.local, "--check")
         self.assertEqual(code, 0, out)
 
     def test_missing_copy_is_reported(self):
-        (self.root / "emberlight-hollow" / "js" / "firebase_config.js").unlink()
+        (self.root / "cutesy-town" / "js" / "firebase_config.js").unlink()
         code, out = run(self.local, "--check")
         self.assertEqual(code, 1, out)
-        self.assertIn("emberlight-hollow: js/firebase_config.js is missing", out)
+        self.assertIn("cutesy-town: js/firebase_config.js is missing", out)
 
     def test_switched_site_gets_shared_folder_and_version(self):
         site = self.root / "cutesy-town"

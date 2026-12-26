@@ -1,7 +1,6 @@
 {
   "repo": "dmike1379/emberlight-hollow",
   "files": {
-    "config/firebase.js": "js/firebase_config.js",
     "ui/recorder.js": "js/playrec.js"
   }
 }

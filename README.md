@@ -25,9 +25,9 @@ Only Google's own sign-in window and the database itself still come from outside
 | napkin-sketch | firebase config, libraries, signin.js, Firebase, three.js, pdf.js | - (old js/firebase_config.js deleted) |
 | thimblewink-house | firebase config, libraries, signin.js, Firebase | - |
 | starlight-house | firebase config, libraries, signin.js, Firebase | - |
-| emberlight-hollow | not switched yet (step 8) | js/firebase_config.js, js/playrec.js |
+| emberlight-hollow | firebase config, libraries, signin.js, Firebase, Babylon.js (step 8) | js/playrec.js (old js/firebase_config.js deleted) |
 
-Emberlight still loads Firebase and Babylon.js from outside hosts until step 8.
+No site loads Firebase or Babylon.js from an outside host any more (Emberlight switched in step 8).
 
 ## Updating a library
 
