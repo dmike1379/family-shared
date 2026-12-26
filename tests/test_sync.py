@@ -29,6 +29,7 @@ class SyncTests(unittest.TestCase):
         folders = {}
         for name, manifest in SITES.items():           # one pretend site per real one, holding exact copies
             site = root / name
+            site.mkdir(parents=True, exist_ok=True)         # a site may have no copies yet (the dollhouses before step 7)
             for src, dest in manifest["files"].items():
                 (site / dest).parent.mkdir(parents=True, exist_ok=True)
                 (site / dest).write_bytes((REPO / src).read_bytes())
@@ -119,6 +120,37 @@ class SyncTests(unittest.TestCase):
             self.assertEqual(code, 2, bad + out)
             self.assertIn("not a shared file", out)
         self.assertFalse((site / "shared").exists())
+
+    def test_switched_site_still_checks_its_old_copies(self):
+        site = self.root / "cutesy-town"
+        (site / "shared.json").write_text(json.dumps({"files": ["config/firebase.js"]}))
+        code, out = run(self.local, "--site", "cutesy-town")
+        self.assertEqual(code, 0, out)
+        old = site / "js" / "firebase_config.js"           # the old address other sites' cached pages still load
+        old.write_bytes(old.read_bytes().replace(b"family-games", b"family-gamez", 1))
+        code, out = run(self.local, "--check", "--site", "cutesy-town")
+        self.assertEqual(code, 1, out)
+        self.assertIn("js/firebase_config.js differs from config/firebase.js", out)
+
+    def test_library_line_endings_are_drift(self):
+        site = self.root / "napkin-sketch"
+        lib = "vendor/firebase/10.12.2/firebase-app-compat.js"
+        (site / "shared.json").write_text(json.dumps({"files": [lib]}))
+        code, out = run(self.local, "--site", "napkin-sketch")
+        self.assertEqual(code, 0, out)
+        copy = site / "shared" / lib                        # pages load it with an integrity value: CRLF would be refused
+        copy.write_bytes(copy.read_bytes().replace(b"\n", b"\r\n"))
+        code, out = run(self.local, "--check", "--site", "napkin-sketch")
+        self.assertEqual(code, 1, out)
+        self.assertIn("firebase-app-compat.js differs", out)
+
+    def test_library_copies_match_their_integrity_values(self):
+        r = subprocess.run([sys.executable, str(REPO / "tools" / "vendor.py"), "--check"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("library files match config/libraries.js", r.stdout)
+        libs = (REPO / "config" / "libraries.js").read_text(encoding="utf-8")
+        self.assertIn('"version": "10.12.2"', libs)
+        self.assertNotIn("\r\n", (REPO / "vendor/firebase/10.12.2/firebase-app-compat.js").read_bytes().decode("utf-8", "replace"))
 
 
 if __name__ == "__main__":

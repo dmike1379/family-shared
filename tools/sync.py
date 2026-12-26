@@ -41,6 +41,12 @@ def fingerprint(data: bytes) -> str:
     return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
 
+def same(src: str, a: bytes, b: bytes) -> bool:
+    """Library files under vendor/ must match byte for byte: pages load them with an integrity value, and the browser refuses
+    a file whose line endings changed. Our own files may differ only in Windows vs plain line endings."""
+    return a == b if Path(src).parts[0] == "vendor" else fingerprint(a) == fingerprint(b)
+
+
 def safe_rel(path_text: str) -> Path:
     """A relative path that cannot climb out of its folder (no absolute paths, no '..')."""
     p = Path(path_text)
@@ -102,19 +108,31 @@ def file_map(name: str, folder: Path) -> tuple[dict, str]:
     return mapping, origin
 
 
+def legacy_map(name: str) -> dict:
+    """Old copies a site keeps at old paths (this repo's sites/<name>.json): {source path: path inside the site}. Only checked."""
+    manifest = SITES_DIR / f"{name}.json"
+    listed = json.loads(manifest.read_text(encoding="utf-8")).get("files", {}) if manifest.exists() else {}
+    for src, dest in listed.items():
+        shared_source(src); safe_rel(dest)
+    return dict(listed)
+
+
 def check_site(name: str, folder: Path) -> list[str]:
     """Every file in this site that differs from its source here, as printable lines. Empty = the site matches."""
     problems = []
     mapping, origin = file_map(name, folder)
-    print(f"  {name}: {len(mapping)} file(s), list from {origin}")
-    for src, dest in mapping.items():
+    pairs = list(mapping.items())
+    if origin == SITE_MANIFEST:      # a switched site may still keep old copies at old paths (sites/<name>.json): pages of
+        pairs += list(legacy_map(name).items())      # other sites, cached on tablets, load them, so they stay and are still checked
+    print(f"  {name}: {len(pairs)} file(s), list from {origin}")
+    for src, dest in pairs:
         source = REPO / safe_rel(src)
         copy = folder / safe_rel(dest)
         if not source.exists():
             problems.append(f"{name}: {dest} -> source {src} is missing in family-shared")
         elif not copy.exists():
             problems.append(f"{name}: {dest} is missing (should be a copy of {src})")
-        elif fingerprint(copy.read_bytes()) != fingerprint(source.read_bytes()):
+        elif not same(src, copy.read_bytes(), source.read_bytes()):
             problems.append(f"{name}: {dest} differs from {src}")
         else:
             print(f"    ok  {dest}")
