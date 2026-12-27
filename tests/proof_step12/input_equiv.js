@@ -7,6 +7,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const [FS, OLDT, OLDE, STEPS] = process.argv.slice(2); const N = +STEPS || 20000;
+if (!OLDE) { console.log('usage: node input_equiv.js <family-shared dir> <old town dir> <old emberlight dir> [events]   (see README.md here)'); process.exit(2); }
 const TOWN_KEYS = { edgeKeys: { KeyE: 'action', Space: 'action', KeyG: 'wave' }, fireKeys: { KeyM: 'map', Escape: 'menu', KeyP: 'menu' }, fireActs: ['map', 'menu'], edges: ['wave'], stick: true };
 const EMBER_KEYS = { edgeKeys: { KeyE: 'action', Space: 'action', KeyQ: 'eat', KeyF: 'cook', KeyT: 'torch', KeyR: 'sling', KeyG: 'emote' },
   fireKeys: { KeyC: 'craft', KeyM: 'map', KeyJ: 'journal', KeyB: 'sack', KeyI: 'sack', Escape: 'pause', KeyP: 'pause' }, fireActs: ['craft', 'map', 'journal', 'pause', 'sack'], edges: ['eat', 'cook', 'torch', 'sling', 'emote'], stick: false };

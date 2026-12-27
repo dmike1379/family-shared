@@ -6,6 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const [FS, OLDT, OLDE] = process.argv.slice(2);
+if (!OLDE) { console.log('usage: node avatar_equiv.js <family-shared dir> <old town dir> <old emberlight dir>   (see README.md here)'); process.exit(2); }
 const B = require(path.join(FS, 'vendor/babylonjs/9.40.0/babylon.js'));
 B.Logger.LogLevels = 0;
 const engine = new B.NullEngine();
