@@ -1,3 +1,11 @@
+test_every_file_parses (test_dollhouse.DollhouseEngine.test_every_file_parses) ... ok
+test_files_present (test_dollhouse.DollhouseEngine.test_files_present) ... ok
+test_no_house_inside_the_engine (test_dollhouse.DollhouseEngine.test_no_house_inside_the_engine) ... ok
+test_save_address_comes_from_the_house (test_dollhouse.DollhouseEngine.test_save_address_comes_from_the_house) ... ok
+test_bad_values_are_refused (test_economy.EconomyTests.test_bad_values_are_refused) ... ok
+test_one_letter_change_is_reported_stale (test_economy.EconomyTests.test_one_letter_change_is_reported_stale) ... ok
+test_real_file_is_valid_and_written_copy_matches (test_economy.EconomyTests.test_real_file_is_valid_and_written_copy_matches) ... ok
+test_written_copy_loads_in_node_with_same_values (test_economy.EconomyTests.test_written_copy_loads_in_node_with_same_values) ... ok
 test_changed_shared_file_raises_the_version (test_sync.SyncTests.test_changed_shared_file_raises_the_version) ... ok
 test_check_never_writes_and_finds_a_stale_offline_list (test_sync.SyncTests.test_check_never_writes_and_finds_a_stale_offline_list) ... ok
 test_exact_copies_match (test_sync.SyncTests.test_exact_copies_match) ... ok
@@ -19,6 +27,6 @@ test_windows_line_endings_are_not_drift (test_sync.SyncTests.test_windows_line_e
 test_windows_rooted_paths_are_refused (test_sync.SyncTests.test_windows_rooted_paths_are_refused) ... ok
 
 ----------------------------------------------------------------------
-Ran 19 tests in 6.042s
+Ran 27 tests in 7.732s
 
 OK
