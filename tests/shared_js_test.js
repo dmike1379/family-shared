@@ -208,9 +208,9 @@ function makeWorker(seed, net) {
     ok(R.list()[1].msg.indexOf('[id]') >= 0, 'a long id or key becomes [id]');
     R.note('db', new Error('permission_denied at /rooms/ABCD/p/1: Client doesn\'t have permission'));
     ok(R.list()[2].msg.indexOf('ABCD') < 0 && R.list()[2].msg.indexOf('[path]') >= 0, 'a database path becomes [path]');
-    R.note('parse', new Error('Unexpected token \'L\', "Linnea\'s t"... is not valid JSON'));
-    R.note('prop', new TypeError("Cannot read properties of undefined (reading 'Lexi')"));
-    ok(R.list()[3].msg.indexOf('Linnea') < 0 && R.list()[4].msg.indexOf('Lexi') < 0, 'quoted data in an error is taken out');
+    R.note('parse', new Error('Unexpected token \'K\', "Kid One\'s t"... is not valid JSON'));
+    R.note('prop', new TypeError("Cannot read properties of undefined (reading 'Kid Two')"));
+    ok(R.list()[3].msg.indexOf('Kid One') < 0 && R.list()[4].msg.indexOf('Kid Two') < 0, 'quoted data in an error is taken out');
     R.note('rel', 'could not open /cutesy-town/?room=ABCD#x and img.png?room=WXYZ');
     ok(!/ABCD|WXYZ|room=/.test(R.list()[5].msg), 'extras after ? and # are dropped from relative addresses too');
     for (let i = 0; i < 50; i++) R.note('loop', 'x'.repeat(1000));
