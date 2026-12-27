@@ -15,6 +15,7 @@ One home for the code that several family game sites use. Each site gets its own
 9. `core/report.js` - one place for failures. It keeps the last 30 page errors, failed promises and `FamilyReport.note(...)` lines in this browser only (`localStorage` key `family_report_<site>`), with web-address extras, email addresses and long ids taken out. Nothing is sent anywhere. Read it with `FamilyReport.list()` in the browser console.
 10. `config/economy.json` - the ONE price list: every Cutesy Town job pay and stamp letter, the daily fun limit (5), the extra stamps that pay outside it (p, w, h, m) and every shop price. `config/economy.js` is written from it by `tools/economy.py` (never by hand) so the page can load it before its own files; the town's rule builder (`cutesy_town\rules_2026-12-26_economy\build_merged.py`) reads the `.json` itself. See "Changing a price" below.
 10a. `tools/economy.py` - checks `economy.json` (whole numbers, no pay above the limit, one letter per stamp, keep true/false) and writes `config/economy.js`; `--check` says whether it is up to date.
+10a2. `dollhouse/` - the ONE dollhouse engine (20 script files and `style.css`) that Thimblewink House and Starlight House run, and that every future dollhouse-style game must use (Mike, 12/25). It came from Starlight House (step 11). A house keeps only what makes it itself: see "A new dollhouse" below.
 10b. `tools/sync.py` - copies the shared files into each site and checks that no copy has drifted.
 11. `tools/vendor.py` - downloads and checks the libraries, and writes `config/libraries.js`.
 12. `sites/<name>.json` - for each site, the old copies it keeps at old paths (checked, never written).
@@ -30,13 +31,28 @@ Only Google's own sign-in window and the database itself still come from outside
 |---|---|---|
 | cutesy-town | firebase config, economy.js (price list), libraries, signin.js, Firebase, Babylon.js, sw_core, sound, message, report | js/firebase_config.js (older dollhouse copies on tablets load it), js/playrec.js |
 | napkin-sketch | firebase config, libraries, signin.js, Firebase, three.js, pdf.js, sw_core, report (no sounds or toasts in Napkin) | - (old js/firebase_config.js deleted) |
-| thimblewink-house | firebase config, libraries, signin.js, Firebase, sw_core, sound, report | - |
-| starlight-house | firebase config, libraries, signin.js, Firebase, sw_core, sound, report | - |
+| thimblewink-house | firebase config, libraries, signin.js, Firebase, sw_core, sound, report, dollhouse engine | - (old js/ engine copies and style.css deleted in step 11) |
+| starlight-house | firebase config, libraries, signin.js, Firebase, sw_core, sound, report, dollhouse engine | - (old js/ engine copies and style.css deleted in step 11) |
 | emberlight-hollow | firebase config, libraries, signin.js, Firebase, Babylon.js, sw_core, sound, message, report | js/playrec.js (old js/firebase_config.js deleted) |
 
 The dollhouses' one-line status (`U.say`) is not a stacking message, so it stays theirs. Note Ninjas is not on the shared layer yet (step 23).
 
 No site loads Firebase or Babylon.js from an outside host any more (Emberlight switched in step 8).
+
+## A new dollhouse
+
+Every dollhouse-style game is the engine in `dollhouse/` plus a few files of its own. Copy Starlight House (the plain one) and change only these:
+
+1. `js/name.js` - `NAME` (shown on the splash and the tab), optional `SHORT` (the label under the Home Screen icon) and `SAVE_ID` (the browser database the house lives in, and the tag inside its "Save to file" file). Pick a new `SAVE_ID` once, before any child plays, and never change it again: a changed `SAVE_ID` opens a new empty house and hides the old one. It must differ from every other house's, or two houses would share one save.
+2. `js/house.js` (optional; Thimblewink House has one) - sets `TH.house = { firstDay({ put, on }), roofIcon(c, R0), homeTop(c, R0), logo(c, R0) }`. `firstDay` furnishes the house the very first time (no save yet); left out, the house starts empty with only her girl. The three pictures are the roof floor button, the topper on the house on the Map and the splash picture; any left out use the engine's star pictures. Load it right after `shared/dollhouse/holidays.js`.
+3. `js/designs.js` (optional; Starlight House has one) - a child's own furniture, friends and room looks, loaded after `holidays.js`. How: Starlight House's `ADDING_DESIGNS.md`.
+4. `index.html` - the title, `apple-mobile-web-app-title`, theme colour, the splash heading, `data-site` on `report.js`, and the script list (copy it from a house: `js/name.js` before `shared/dollhouse/core.js`, the house's own files after `holidays.js`). `manifest.webmanifest` and the icons.
+5. `sw.js` - a new cache `PREFIX` that no other site's starts with (never change it later), `VERSION`, and its own files in `CORE`. The engine files come in through the shared-files block.
+6. `shared.json` - copy a house's list (the engine is the `dollhouse/...` lines).
+7. To visit and be visited from the town, add the new `SAVE_ID` and name to `GAMES` in `dollhouse/online.js` (then sync both houses) and to `GAMES` in the town's `js/dollvisit.js`. The database rules also name the dollhouses (`g` must match `^(thimblewink-house|starlight-house)$` in `cutesy/dollhouse` and `cutesy/home`): add the new `SAVE_ID` there with the town's rule builder, emulator test, and publish only on Mike's yes. A house missing from any of the three cannot go online or be visited; it still plays on the tablet.
+8. Then `python tools/sync.py --site <name>`, run the dollhouse checks (`Family_Games\dollhouse\v2\checks\tour.py`, `v2.py`, `loadsafe.py`) against it, and add a row to "Which sites use what".
+
+Changing the engine changes every house: change it here, run `python tools/sync.py` (it copies it into each house and raises each `VERSION`), test both houses, push both. A house must never edit its `shared/dollhouse/` copy (`--check` catches it). Never rename the engine's save key `state`, the `img:` and `backup:` keys, or the database version: the children's saves live in those, on each tablet only.
 
 ## Changing a price
 
