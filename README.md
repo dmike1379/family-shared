@@ -13,10 +13,13 @@ One home for the code that several family game sites use. Each site gets its own
 7. `ui/sound.js` - the one sound player per page. Places ask for `new FamilySound.Shared()` and all get the same player, so an iPad never runs out of players (the town had about 10). One tap anywhere wakes it.
 8. `ui/message.js` - short on-screen messages that stack and fade (`FamilyMessage.show(box, text, opts)`); text is always set as text. Each site keeps its look in its own `.toast` style and its own timings.
 9. `core/report.js` - one place for failures. It keeps the last 30 page errors, failed promises and `FamilyReport.note(...)` lines in this browser only (`localStorage` key `family_report_<site>`), with web-address extras, email addresses and long ids taken out. Nothing is sent anywhere. Read it with `FamilyReport.list()` in the browser console.
-10. `tools/sync.py` - copies the shared files into each site and checks that no copy has drifted.
+10. `config/economy.json` - the ONE price list: every Cutesy Town job pay and stamp letter, the daily fun limit (5), the extra stamps that pay outside it (p, w, h, m) and every shop price. `config/economy.js` is written from it by `tools/economy.py` (never by hand) so the page can load it before its own files; the town's rule builder (`cutesy_town\rules_2026-12-26_economy\build_merged.py`) reads the `.json` itself. See "Changing a price" below.
+10a. `tools/economy.py` - checks `economy.json` (whole numbers, no pay above the limit, one letter per stamp, keep true/false) and writes `config/economy.js`; `--check` says whether it is up to date.
+10b. `tools/sync.py` - copies the shared files into each site and checks that no copy has drifted.
 11. `tools/vendor.py` - downloads and checks the libraries, and writes `config/libraries.js`.
 12. `sites/<name>.json` - for each site, the old copies it keeps at old paths (checked, never written).
 13. `tests/test_sync.py` - tests for `sync.py` and `vendor.py`, run on throwaway copies, never on the real sites.
+13a. `tests/test_economy.py` - tests for `economy.py`: the real list is valid, the written copy matches and loads in Node, a changed price is caught, bad values are refused.
 14. `tests/signin_check.py` - opens one site (local or live) without the test database and checks the shared sign-in, that no library came from an outside host, 0 page errors, and the new offline copy.
 
 Only Google's own sign-in window and the database itself still come from outside.
@@ -25,7 +28,7 @@ Only Google's own sign-in window and the database itself still come from outside
 
 | Site | shared/ folder (shared.json) | Old copies still kept |
 |---|---|---|
-| cutesy-town | firebase config, libraries, signin.js, Firebase, Babylon.js, sw_core, sound, message, report | js/firebase_config.js (older dollhouse copies on tablets load it), js/playrec.js |
+| cutesy-town | firebase config, economy.js (price list), libraries, signin.js, Firebase, Babylon.js, sw_core, sound, message, report | js/firebase_config.js (older dollhouse copies on tablets load it), js/playrec.js |
 | napkin-sketch | firebase config, libraries, signin.js, Firebase, three.js, pdf.js, sw_core, report (no sounds or toasts in Napkin) | - (old js/firebase_config.js deleted) |
 | thimblewink-house | firebase config, libraries, signin.js, Firebase, sw_core, sound, report | - |
 | starlight-house | firebase config, libraries, signin.js, Firebase, sw_core, sound, report | - |
@@ -34,6 +37,11 @@ Only Google's own sign-in window and the database itself still come from outside
 The dollhouses' one-line status (`U.say`) is not a stacking message, so it stays theirs. Note Ninjas is not on the shared layer yet (step 23).
 
 No site loads Firebase or Babylon.js from an outside host any more (Emberlight switched in step 8).
+
+## Changing a price
+
+1. Change the number in `config/economy.json`, then `python tools/economy.py` (writes `config/economy.js`) and `python tools/sync.py` (copies it into the town and raises its offline version). Then, in the town folder, `node checks/economy_check.js` (every job and shop item on both sides; a missing one would stop the page loading). The page uses the new number after the push.
+2. The database still checks the OLD number until the rules change: run the newest `cutesy_town\rules_*_economy\build_merged.py` from a fresh live GET, test in the emulator, and publish only on Mike's yes. Until then a pay or buy at the new number is refused.
 
 ## Updating a library
 
