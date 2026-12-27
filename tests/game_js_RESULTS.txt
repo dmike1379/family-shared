@@ -1,0 +1,28 @@
+  PASS input: a game that passes no keys gets a clear error
+  PASS input: town-like keys give mx..hold, wave, ix, iy
+  PASS input: forest-like keys give mx..hold, eat (no stick)
+  PASS input: an edge key is one press, read once
+  PASS input: a fire key calls its listener
+  PASS input: a key the game did not name does nothing
+  PASS input: W walks forward (camera facing -z)
+  PASS input: + zooms in for every game
+  PASS input: odd key names are ignored safely
+  PASS fakedb: a site must give a short lower-case tag
+  PASS fakedb: set and the server-time mark
+  PASS fakedb: removing the last child drops empty parents
+  PASS fakedb: a denied path is refused like the real database
+  PASS fakedb: the page switch __<tag>FakeDeny is read
+  PASS fakedb: the site rules decide (own account yes, someone else's no)
+  PASS fakedb: child_changed fires
+  PASS fakedb: onDisconnect runs when the device leaves
+  PASS fakedb: a skewed server clock shows as serverTimeOffset
+  PASS fakedb: clock:false keeps serverTimeOffset 0
+  PASS fakedb: pretend Google sign-in, kept as <tag>_fake_user
+  PASS fakedb: a waiting site file is finished as soon as the shared file runs
+  PASS fakedb: it never reaches a real database (no fetch, socket or Firebase address)
+  PASS avatar: builds a character (17 meshes)
+  PASS avatar: the town gift (elf hat) adds its pieces when a site allows it (6174 -> 7092 corners)
+  PASS avatar: gear, walking and emotes run
+  PASS avatar: dispose removes every mesh
+26 PASS, 0 FAIL
+DONE

@@ -6,6 +6,9 @@ test_bad_values_are_refused (test_economy.EconomyTests.test_bad_values_are_refus
 test_one_letter_change_is_reported_stale (test_economy.EconomyTests.test_one_letter_change_is_reported_stale) ... ok
 test_real_file_is_valid_and_written_copy_matches (test_economy.EconomyTests.test_real_file_is_valid_and_written_copy_matches) ... ok
 test_written_copy_loads_in_node_with_same_values (test_economy.EconomyTests.test_written_copy_loads_in_node_with_same_values) ... ok
+test_fakedb_holds_no_site (test_game.GameFiles.test_fakedb_holds_no_site) ... ok
+test_game_js_tests_pass (test_game.GameFiles.test_game_js_tests_pass) ... ok
+test_input_names_no_game_key (test_game.GameFiles.test_input_names_no_game_key) ... ok
 test_changed_shared_file_raises_the_version (test_sync.SyncTests.test_changed_shared_file_raises_the_version) ... ok
 test_check_never_writes_and_finds_a_stale_offline_list (test_sync.SyncTests.test_check_never_writes_and_finds_a_stale_offline_list) ... ok
 test_exact_copies_match (test_sync.SyncTests.test_exact_copies_match) ... ok
@@ -27,6 +30,20 @@ test_windows_line_endings_are_not_drift (test_sync.SyncTests.test_windows_line_e
 test_windows_rooted_paths_are_refused (test_sync.SyncTests.test_windows_rooted_paths_are_refused) ... ok
 
 ----------------------------------------------------------------------
-Ran 27 tests in 7.725s
+Ran 30 tests in 8.160s
 
 OK
+
+Step 12 proof, 2026-12-27 (old copies: cutesy-town 02cc7e0, emberlight-hollow 336715b):
+town: 630 looks x steps identical, 0 different (630 builds, ~25 nodes each)
+emberlight: 420 looks x steps identical, 0 different (420 builds, ~27 nodes each)
+ALL IDENTICAL
+DONE
+town: 30000 events, 6626 collect() calls, 509 listener calls, 0 differences
+emberlight: 30000 events, 6626 collect() calls, 1262 listener calls, 0 differences
+collect() keys town same: mx,mz,sprint,action,tap,hold,wave,ix,iy
+collect() keys emberlight same: mx,mz,sprint,action,tap,hold,eat,cook,torch,sling,emote
+no keys passed -> clear error: true
+ALL IDENTICAL
+DONE
+game_js_test.js: 26 PASS, 0 FAIL

@@ -16,6 +16,9 @@ One home for the code that several family game sites use. Each site gets its own
 10. `config/economy.json` - the ONE price list: every Cutesy Town job pay and stamp letter, the daily fun limit (5), the extra stamps that pay outside it (p, w, h, m) and every shop price. `config/economy.js` is written from it by `tools/economy.py` (never by hand) so the page can load it before its own files; the town's rule builder (`cutesy_town\rules_2026-12-26_economy\build_merged.py`) reads the `.json` itself. See "Changing a price" below.
 10a. `tools/economy.py` - checks `economy.json` (whole numbers, no pay above the limit, one letter per stamp, keep true/false) and writes `config/economy.js`; `--check` says whether it is up to date.
 10c. `dollhouse/` - the ONE dollhouse engine (20 script files and `style.css`) that Thimblewink House and Starlight House run, and that every future dollhouse-style game must use (Mike, 12/25). It came from Starlight House (step 11). A house keeps only what makes it itself: see "A new dollhouse" below.
+10d. `game/avatar.js` - the ONE character builder (Babylon.js) for the town and Emberlight (step 12, from the town's copy). It draws every piece either game has, including the town's gift pieces (elf hat, elf collar) and the robber's stripes. Each game keeps its own option lists and `EH.normalizeAvatar` in its own `core.js`, so it only ever draws the looks that game allows (Emberlight's list has no gift pieces, so a gift never reaches its drawing).
+10e. `ui/input.js` - the ONE input reader (keyboard, mouse, touch joystick, look-drag, pinch zoom) for the town and Emberlight (step 12). Walking, looking and zoom are the same everywhere; each game passes its own keys: `EH.createInput(canvas, ui, keys)` with `edgeKeys`, `fireKeys`, `fireActs`, `edges` and `stick` (see the file's header; the town's are `TOWN_KEYS` in its `js/app.js`, Emberlight's `EMBER_KEYS` in its `js/main.js`). What `collect()` returns has exactly the keys each game had before (Emberlight sends it to the room).
+10f. `test/fakedb.js` - the ONE pretend database for tests and for trying a game on this PC (`?fake=1`), plus a pretend Google sign-in (step 12, from the town's copy). `FamilyFakeDB.make({ tag, rules, clock })` gives a site its own `FakeStore`/`FakeAuth`; the site's own small `js/fakedb.js` holds what is only its (the town: the credits rule and `keepBank`). It is never in a site's offline copy (`not_offline`). A dollhouse in fake mode loads the town's `js/fakedb.js` alone; that file then asks for the shared one itself.
 10b. `tools/sync.py` - copies the shared files into each site and checks that no copy has drifted.
 11. `tools/vendor.py` - downloads and checks the libraries, and writes `config/libraries.js`.
 12. `sites/<name>.json` - for each site, the old copies it keeps at old paths (checked, never written).
@@ -29,11 +32,13 @@ Only Google's own sign-in window and the database itself still come from outside
 
 | Site | shared/ folder (shared.json) | Old copies still kept |
 |---|---|---|
-| cutesy-town | firebase config, economy.js (price list), libraries, signin.js, Firebase, Babylon.js, sw_core, sound, message, report | js/firebase_config.js (older dollhouse copies on tablets load it), js/playrec.js |
+| cutesy-town | firebase config, economy.js (price list), libraries, signin.js, Firebase, Babylon.js, sw_core, sound, message, report, avatar, input, fakedb (tests only, not offline) | js/firebase_config.js (older dollhouse copies on tablets load it), js/playrec.js |
 | napkin-sketch | firebase config, libraries, signin.js, Firebase, three.js, pdf.js, sw_core, report (no sounds or toasts in Napkin) | - (old js/firebase_config.js deleted) |
 | thimblewink-house | firebase config, libraries, signin.js, Firebase, sw_core, sound, report, dollhouse engine | - (old js/ engine copies and style.css deleted in step 11) |
 | starlight-house | firebase config, libraries, signin.js, Firebase, sw_core, sound, report, dollhouse engine | - (old js/ engine copies and style.css deleted in step 11) |
-| emberlight-hollow | firebase config, libraries, signin.js, Firebase, Babylon.js, sw_core, sound, message, report | js/playrec.js (old js/firebase_config.js deleted) |
+| emberlight-hollow | firebase config, libraries, signin.js, Firebase, Babylon.js, sw_core, sound, message, report, avatar, input | js/playrec.js (old js/firebase_config.js deleted) |
+
+Napkin still has its own `js/fakedb.js` (an older, smaller copy). It was tried against `test/fakedb.js` on a scratch copy (`make({ tag: 'napkin', clock: false })`): its logic and sketch checks gave the same results (355 and 130 PASS). Switching it needs a Napkin push. Emberlight has no pretend database: its online tests use the local Firebase emulator.
 
 The dollhouses' one-line status (`U.say`) is not a stacking message, so it stays theirs. Note Ninjas is not on the shared layer yet (step 23).
 
@@ -118,8 +123,9 @@ It takes a SHA-256 fingerprint of each file with Windows line endings (CRLF) tur
 ```
 python -m unittest discover -s tests -v
 node tests/shared_js_test.js
+node tests/game_js_test.js
 ```
 
-(`test_sync.py` runs `shared_js_test.js` too.)
+(`test_sync.py` runs `shared_js_test.js` and `test_game.py` runs `game_js_test.js` too.)
 
 The latest real results are in `tests/RESULTS.txt`.
